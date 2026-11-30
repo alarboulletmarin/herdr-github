@@ -133,7 +133,7 @@ export default class GitHub extends View {
   // never another tab's repo remembered from earlier (a panel or file pane keeps the last terminal, see location()).
   async follow() {
     const { cwd, on, space } = this.where();
-    if (!cwd || on) return;
+    if (!cwd) return; // a space on a machine has a folder too: repoOf reads it through `on`
     const id = JSON.stringify([cwd, on]);
     if (!(id in this.repos)) { this.repos[id] = await repoOf(cwd, on); keep("repos", this.repos); }
     const found = this.repos[id] ?? null;
