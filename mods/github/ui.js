@@ -35,8 +35,15 @@ export function duration(from, to) {
   return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
 }
 
+// Opens a link in the default browser. In WSL, xdg-open can't reach the Windows browser (and fails
+// silently), so there it goes to wslview (wslu) or rundll32's FileProtocolHandler, which hands the URL to
+// Windows as is (cmd.exe's start would read & | ^ in it as commands). Elsewhere xdg-open, in the
+// background (some handlers return only when the browser closes), or macOS's open when there's no xdg-open.
+export const OPEN_URL = 'if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then ' +
+  'command -v wslview >/dev/null 2>&1 && exec wslview "$1" >/dev/null 2>&1; exec rundll32.exe url.dll,FileProtocolHandler "$1" >/dev/null 2>&1; ' +
+  'elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$1" >/dev/null 2>&1 & else exec open "$1"; fi';
 export function openUrl(url) {
-  exec("sh", ["-c", 'xdg-open "$1" >/dev/null 2>&1 &', "sh", url]).catch(() => exec("open", [url]).catch(() => null));
+  exec("sh", ["-c", OPEN_URL, "sh", url]).catch(() => exec("open", [url]).catch(() => null));
 }
 
 // State icon and color of an issue, pull request or workflow run, as GitHub draws them.
