@@ -10,7 +10,7 @@ const top = mkdtempSync(join(tmpdir(), "herdr-wt-"));
 const stub = `import { execFile } from "child_process";
 export const exec = (cmd, args = [], { cwd } = {}) => new Promise((ok) => execFile(cmd, args, { cwd }, (e, stdout, stderr) => ok({ code: e ? (typeof e.code === "number" ? e.code : 1) : 0, stdout, stderr })));
 export const home = () => ${JSON.stringify(join(top, "home"))};
-const none = () => null; export { none as run, none as notify, none as openOverlay, none as closeOverlay, none as setShared };
+const none = () => null; export { none as run, none as notify, none as openOverlay, none as closeOverlay, none as setShared, none as window };
 export const knownAgents = async () => [], spaces = () => [], panes = () => [], agents = () => [], shared = () => null;`;
 registerHooks({ resolve: (spec, ctx, next) => spec === "herdr" ? { url: `data:text/javascript,${encodeURIComponent(stub)}`, shortCircuit: true }
   : spec === "gpui-kit" || spec === "gpui-base" ? { url: `data:text/javascript,${encodeURIComponent("const f = () => new Proxy(() => f(), { get: () => f }); export const div = f, svg = f, image = f, v_flex = f, h_flex = f;")}`, shortCircuit: true }

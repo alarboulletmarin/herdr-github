@@ -18,7 +18,7 @@ export const shared = () => null;
 export const home = () => "/home/me", appHome = () => "/home/me", layout = () => null, theme = () => ({}), nextCommand = () => null;
 export const agents = () => [], knownAgents = async () => [];
 const none = () => null;
-export { none as run, none as notify, none as openOverlay, none as closeOverlay, none as setShared };`;
+export { none as run, none as notify, none as openOverlay, none as closeOverlay, none as setShared, none as window };`;
 
 const nodes = "const p = new Proxy(function p() {}, { get: (_t, k) => (k === 'then' || k === 'constructor') ? undefined : p, apply: () => p, construct: () => p });\n"
   + "export class View {}\n"
