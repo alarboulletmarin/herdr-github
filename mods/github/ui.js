@@ -1,6 +1,6 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { exec } from "herdr";
+import { exec, window } from "herdr";
 
 // GitHub's Primer colors (fg tokens), dark and light, so states read as GitHub's in any Herdr theme.
 const DARK = { open: "#3fb950", done: "#a371f7", closed: "#f85149", neutral: "#9198a1", attention: "#d29922", link: "#4493f8", nav: "#fd8c73", button: "#238636", buttonHover: "#29903b" };
@@ -42,8 +42,12 @@ export function duration(from, to) {
 export const OPEN_URL = 'if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then ' +
   'command -v wslview >/dev/null 2>&1 && exec wslview "$1" >/dev/null 2>&1; exec rundll32.exe url.dll,FileProtocolHandler "$1" >/dev/null 2>&1; ' +
   'elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$1" >/dev/null 2>&1 & else exec open "$1"; fi';
+const openInShell = (url) => exec("sh", ["-c", OPEN_URL, "sh", url]).catch(() => exec("open", [url]).catch(() => null));
+// The app on Windows usually has no sh, so rundll32 gets the link directly, and only a web link. The shell
+// line stays as the way out when rundll32 can't start (the app set to WSL, without Windows' programs on PATH).
 export function openUrl(url) {
-  exec("sh", ["-c", OPEN_URL, "sh", url]).catch(() => exec("open", [url]).catch(() => null));
+  if (window()?.platform !== "windows") return void openInShell(url);
+  if (/^https?:\/\/[^\s"]+$/i.test(url)) exec("rundll32.exe", ["url.dll,FileProtocolHandler", url]).catch(() => openInShell(url));
 }
 
 // State icon and color of an issue, pull request or workflow run, as GitHub draws them.
