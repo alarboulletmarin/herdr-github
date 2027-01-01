@@ -135,7 +135,8 @@ export default class GitHub extends View {
     const { cwd, on, space } = this.where();
     if (!cwd) return; // a space on a machine has a folder too: repoOf reads it through `on`
     const id = JSON.stringify([cwd, on]);
-    if (!(id in this.repos)) { this.repos[id] = await repoOf(cwd, on); keep("repos", this.repos); }
+    // Only a found repository is remembered: a machine may be away now, or the origin added later.
+    if (!this.repos[id]) { this.repos[id] = await repoOf(cwd, on); keep("repos", this.repos); }
     const found = this.repos[id] ?? null;
     if ((this.spaceRepos[space] ?? null) !== found) { this.spaceRepos[space] = found; keep("spaces", this.spaceRepos); }
   }

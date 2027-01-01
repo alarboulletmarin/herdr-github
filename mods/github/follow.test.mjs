@@ -8,6 +8,8 @@ let here = {};
 
 const stub = `export const exec = async (cmd, args = [], opts = {}) => {
   globalThis.__calls.push([cmd, args, opts]);
+  if (globalThis.__away) throw new Error("machine unreachable");
+  if (globalThis.__noRemote) return { code: 2, stdout: "", stderr: "error: No such remote 'origin'" };
   return cmd === "git" ? { code: 0, stdout: "git@github.com:me/proj.git\\n", stderr: "" } : { code: 0, stdout: "", stderr: "" };
 };
 export const focused = () => globalThis.__here.focused;
@@ -49,7 +51,7 @@ const follow = async ({ cwd, on, space, id }) => {
   const view = new GitHub();
   view.init({}, { spawn: () => {}, notify: () => {}, timer: { every: () => {} } });
   await view.follow();
-  return { calls: [...calls], spaceRepos: view.spaceRepos };
+  return { calls: [...calls], spaceRepos: view.spaceRepos, view };
 };
 
 // A space on a machine: the remote is read through that machine, not skipped.
@@ -67,5 +69,26 @@ assert.equal(local.spaceRepos.s2, "me/proj");
 // No folder at all: nothing to read, and no git run.
 const nowhere = await follow({ cwd: null, on: null, space: "s3", id: "s3" });
 assert.deepEqual(nowhere.calls, [], "a terminal with no folder runs nothing");
+
+// A machine that doesn't answer (exec rejects) says nothing about the folder: it is asked again.
+globalThis.__away = true;
+const away = await follow({ cwd: "/home/me/proj", on: "wsl", space: "s4", id: "s4" });
+assert.equal(away.spaceRepos.s4 ?? null, null, "nothing to show while the machine is away");
+globalThis.__away = false;
+await away.view.follow();
+assert.equal(away.view.spaceRepos.s4, "me/proj", "found once the machine answers");
+
+// The same for a clone that gets its origin later.
+globalThis.__noRemote = true;
+const later = await follow({ cwd: "/home/me/new", on: null, space: "s5", id: "s5" });
+assert.equal(later.spaceRepos.s5 ?? null, null, "no origin yet");
+globalThis.__noRemote = false;
+await later.view.follow();
+assert.equal(later.view.spaceRepos.s5, "me/proj", "found once it has one");
+
+// A repository that was found stays remembered: git isn't run again.
+calls.length = 0;
+await later.view.follow();
+assert.deepEqual(calls, [], "a known folder isn't read again");
 
 console.log("follow ok");
